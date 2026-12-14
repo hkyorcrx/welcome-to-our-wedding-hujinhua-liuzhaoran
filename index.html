@@ -28,7 +28,7 @@ function fail(text,retry){
 const hex=(location.hash.match(/^#([a-f0-9]{32})/i)||[])[1]
 if(!hex){fail('请使用新人发来的完整链接，或扫描邀请海报上的二维码。');return}
 if(!window.crypto||!crypto.subtle){fail('请用新版微信或系统浏览器打开完整链接。');return}
-const routes={"first":"f6616ebffc6f9fe.bin","images":["c775e913fc3604a.bin","30d3a6bbe185b27.bin","7dbfeaa922265c1.bin","c065a5232aa6e49.bin"],"older":"c2975e94a6fff56.bin","audio":["f4466095a1f3475.bin","470f8cfd9a265e4.bin","3285a597d3c03d7.bin"],"length":261197}
+const routes={"first":"ed03b1641d1eb8a.bin","images":["c775e913fc3604a.bin","30d3a6bbe185b27.bin","7dbfeaa922265c1.bin","c065a5232aa6e49.bin"],"older":"c2975e94a6fff56.bin","audio":["f4466095a1f3475.bin","470f8cfd9a265e4.bin","3285a597d3c03d7.bin"],"length":262580}
 const readyLine=document.createElement('div')
 readyLine.style.cssText="width:150px;height:3px;background:#f1dcc4;margin:0 auto 18px"
 readyLine.innerHTML='<div style="width:0%;height:100%;background:#a26441;transition:width .3s"></div>'
@@ -71,27 +71,28 @@ async function retrieve(path,first){
 try{
  key=await crypto.subtle.importKey('raw',new Uint8Array(hex.match(/../g).map(h=>parseInt(h,16))),'AES-GCM',false,['decrypt'])
  const first=retrieve(routes.first,true)
- const canStream=typeof MediaSource!=='undefined'&&MediaSource.isTypeSupported('audio/mpeg')
- const modern=canStream||!!(window.AudioContext||window.webkitAudioContext)
- const chunks=modern?routes.audio.map(async part=>{
+ const canStream=typeof MediaSource!=='undefined'&&typeof MediaSource.isTypeSupported==='function'&&MediaSource.isTypeSupported('audio/mpeg')
+ async function loadPart(part){
    for(let run=0;run<3;run++){
       try{return (await retrieve(part))['track.mp3']}catch(e){await new Promise(r=>setTimeout(r,500*(run+1)))}
    }
    return null
- }):[]
+ }
+ const chunks=routes.audio.map(loadPart)
  const entire=Promise.all(chunks).then(data=>data.every(Boolean)?new Blob(data,{type:'audio/mpeg'}):null)
  let stream
  async function audioUrl(){
-   if(!modern)return 'melody.mp3'
    if(canStream){
-     stream=new MediaSource()
-     return URL.createObjectURL(stream)
+     try{
+       stream=new MediaSource()
+       return URL.createObjectURL(stream)
+     }catch(e){stream=null}
    }
    const blob=await entire
-   if(!blob)return 'melody.mp3'
+   if(!blob)return ''
    return URL.createObjectURL(blob)
  }
- const bgm=audioUrl()
+ const bgm=audioUrl().catch(()=>'')
  const files=await first
  const webp=await new Promise(resolve=>{
    const check=new Image()
@@ -100,7 +101,6 @@ try{
    check.src=files['assets/veil.jpg']
  })
  if(!webp)Object.assign(files,await retrieve(routes.older))
- files['assets/light.mp3']=await Promise.race([bgm,new Promise(r=>setTimeout(()=>r(''),3000))])
  document.title=files.title
  const style=document.createElement('style')
  style.textContent=files.css.replace(/assets\/[\w.-]+/g,name=>files[name])
@@ -111,28 +111,29 @@ try{
  document.body.innerHTML=''
  document.body.appendChild(fragment.content)
  const song=document.querySelector('audio')
- if(!modern){
-   song.loop=false
-   song.addEventListener('ended',()=>{
-     if(document.hidden||document.body.classList.contains('closed'))return
-     song.addEventListener('seeked',()=>{
-       if(!document.hidden&&!document.body.classList.contains('closed'))song.play().catch(()=>{})
-     },{once:true})
-     song.currentTime=0
-   })
+ let retried=false,finished=false
+ const attach=url=>{
+   if(!url){
+     song.retrySound=async()=>{
+       song.retrySound=null
+       const data=await Promise.all(routes.audio.map(loadPart))
+       attach(data.every(Boolean)?URL.createObjectURL(new Blob(data,{type:'audio/mpeg'})):'')
+     }
+     song.dispatchEvent(new Event('trackfailed'))
+     return
+   }
+   song.loop=true
+   song.src=url
+   song.dispatchEvent(new Event('trackready'))
  }
- let pendingPlay=false,retried=false
- song.addEventListener('play',()=>{pendingPlay=true})
- song.addEventListener('pause',()=>{if(!song.error)pendingPlay=false})
  async function fallback(){
-   const retryBlob=stream&&!retried
+   if(retried)return
    retried=true
-   const blob=retryBlob?await entire:null
-   song.src=blob?URL.createObjectURL(blob):'melody.mp3'
-   if(pendingPlay&&!document.hidden)song.play().catch(()=>{})
+   const blob=await entire
+   attach(blob?URL.createObjectURL(blob):'')
  }
  song.addEventListener('error',function(e){
-   if(!song.src.startsWith('blob:'))return
+   if(!song.src.startsWith('blob:')||!stream||retried)return
    e.stopImmediatePropagation()
    fallback()
  })
@@ -151,27 +152,18 @@ try{
     if(stream.readyState==='open')stream.endOfStream()
    }catch(e){fallback()}
  },{once:true})
- song.preload='auto'
- if(files['assets/light.mp3'])song.src=files['assets/light.mp3']
- else {
-   const unlock=()=>{
-     if(song.getAttribute('src'))return
-     song.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
-     song.loop=false
-     song.play().then(()=>song.pause()).catch(()=>{})
-     song.dataset.requested='yes'
-   }
-   for(const el of document.querySelectorAll('.unseal,.envelope,.music'))el.addEventListener('click',unlock,{once:true})
-   bgm.then(url=>{
-   if(!url){document.querySelector('.music').hidden=true;return}
-   song.loop=true
-   song.src=url
-   if(song.dataset.requested==='yes'&&!document.hidden)song.play().catch(()=>{})
-   })
+ song.preload=canStream?'auto':'none'
+ song.prepareSound=()=>{
+   if(finished||song.getAttribute('src'))return
+   song.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
+   song.loop=false
+   const unlock=song.play()
+   if(unlock&&unlock.then)unlock.then(()=>{if(!finished)song.pause()}).catch(()=>{})
  }
  const js=document.createElement('script')
  js.textContent=files.js
  document.body.appendChild(js)
+ bgm.then(url=>{finished=true;attach(url)})
  async function sharpen(route){
     const updates=await retrieve(route)
     for(const el of document.querySelectorAll('img[data-picture]')){
