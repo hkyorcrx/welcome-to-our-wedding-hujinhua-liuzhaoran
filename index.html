@@ -19,75 +19,6 @@
 <noscript>请在可以运行 JavaScript 的浏览器中打开。</noscript>
 </div>
 <script>
-function makeMusic(){
- const bars=[[[38,45,54,57,61],[[1,69],[3,73],[5,76]]],[[37,45,52,57,59],[[0,76],[2,73],[3,71],[5,69]]],[[35,42,50,54,57],[[0,66],[2,69],[3,74],[5,73]]],[[31,38,47,54,57],[[0,71],[4,66]]],[[40,47,55,59,62],[[0,67],[2,71],[3,76],[5,78]]],[[42,49,54,57,61],[[0,76],[3,73],[4.5,69]]],[[43,50,55,59,62],[[0,74],[2,73],[3,71],[5,69]]],[[33,40,52,57,61],[[0,64],[3,69],[4,71],[5,73]]],[[38,45,54,57,61],[[0,78],[2,76],[3,73],[5,69]]],[[37,45,52,57,59],[[0,76],[2,74],[3,73],[5,71]]],[[35,42,50,54,57],[[0,74],[2.5,78],[3,81],[5,78]]],[[31,38,47,54,57],[[0,76],[3,74],[5,71]]],[[40,47,55,59,62],[[0,71],[2,74],[3,79],[5,78]]],[[42,49,54,57,61],[[0,76],[2,73],[3,69],[5,66]]],[[43,50,55,59,62],[[0,71],[1.5,73],[2,74],[3,78],[5,76]]],[[33,40,52,57,61],[[0,73],[3,71],[5,69]]],[[35,42,50,54,57],[[0,66],[2,69],[3,73],[5,76]]],[[30,37,49,54,57],[[0,78],[3,76],[5,73]]],[[31,38,47,54,57],[[0,74],[3,71],[4,69],[5,66]]],[[38,45,54,57,61],[[0,64],[3,66]]],[[40,47,55,59,62],[[0,67],[2,69],[3,71],[5,76]]],[[33,40,52,57,61],[[0,73],[2,71],[3,69],[5,64]]],[[38,45,54,57,61],[[0,66],[2,69],[3,74],[4.5,76]]],[[38,45,54,57,62],[[0,74]]]],rate=22050,step=.394,size=Math.round(bars.length*6*step*rate)
- const mix=new Float32Array(size+5*rate),bank={}
- const table=new Float32Array(65536)
- for(let i=0;i<table.length;i++)table[i]=Math.sin(i*Math.PI/32768)
- function wave(x){return table[(x*10430.37835)&65535]}
- let seed=395
- function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
- function hit(pos,midi,level,pad=false){
-   const key=midi+(pad?128:0)
-   if(!bank[key]){
-     const f=440*Math.pow(2,(midi-69)/12)
-     const voice=bank[key]=new Float32Array(rate*4)
-     const partials=pad?[.63,.22,.12]:[1,.38,.19,.072,.039,.017]
-     for(let n=1;n<=partials.length;n++){
-       const delta=2*Math.PI*f*n*Math.sqrt(1+.000076*n*n)/rate
-       const decay=Math.exp(-(.53+f*.00096+Math.pow(n,1.44)*.17)/rate)
-       let a=partials[n-1]
-       const phase=rand()*6.28
-       for(let i=0;i<voice.length;i++){
-         const t=i/rate,angle=delta*i
-         if(pad){
-           const slow=angle+.23*wave(t*27)
-           voice[i]+=a*(wave(slow*.996+phase)+wave(slow*1.004)+wave(slow*1.001+phase))*.64
-         }else{
-           voice[i]+=a*(wave(angle)+.31*wave(angle*1.0018))
-           a*=decay
-         }
-       }
-     }
-     for(let j=0;j<voice.length;j++){
-       const t=j/rate
-       voice[j]*=(pad?Math.min(1,t*t)*Math.exp(-2.45*Math.max(0,t-2.18)):(1-Math.exp(-t*160))*(.67+.33*Math.exp(-3*t)))*Math.min(1,10*(4-t))
-     }
-   }
-   const from=Math.round((.04+pos*step+(rand()-.5)*.017)*rate), v=bank[key]
-   for(let i=0;i<v.length;i++)mix[from+i]+=v[i]*level
- }
- bars.forEach(([ch,notes],i)=>{
-   const gain=1-.22*Math.cos(Math.PI*2*i/24)
-   ;(i%2?[0,1,3,2,4,3]:[0,1,2,3,4,2]).forEach((n,j)=>{
-     if(i!==23||j<3)hit(i*6+j,ch[n],[.48,.24,.21,.25,.21,.18][j]*gain)
-   })
-   for(const [j,m] of notes){
-     hit(6*i+j,m,(j===0||j===3?.66:.5)*gain)
-     if([8,10,12,14,16,22].includes(i)&&j===0)hit(i*6+j+.05,m-12,.21)
-   }
-   if(i>2&&i<23)ch.slice(1,4).forEach(m=>hit(i*6,m,.091*gain,true))
- })
- const file=new ArrayBuffer(44+size*2),v=new DataView(file)
- function str(at,s){for(let n=0;n<s.length;n++)v.setUint8(at+n,s.charCodeAt(n))}
- function u32(at,n){v.setUint32(at,n,true)}
- function u16(at,n){v.setUint16(at,n,true)}
- str(0,'RIFF');u32(4,size*2+36);str(8,'WAVEfmt ');u32(16,16);u16(20,1);u16(22,1);u32(24,rate);u32(28,rate*2);u16(32,2);u16(34,16);str(36,'data');u32(40,2*size)
- for(let i=size;i<mix.length;i++)mix[i-size]+=mix[i]
- const taps=[1201,1613,2273,2801,3733].map(n=>new Float32Array(n))
- let lp=0
- for(let i=0;i<size;i++){
-  let wet=0
-  for(const line of taps){
-    const off=i%line.length
-    wet+=line[off];line[off]=mix[i]+.66*line[off]
-  }
-  lp=.52*lp+.48*(mix[i]+.09*wet)
-  v.setInt16(44+i*2,28700*Math.tanh(.61*lp),true)
- }
- return URL.createObjectURL(new Blob([file],{type:'audio/wav'}))
-}
-
 (async function(){
 const wait=document.getElementById('wait')
 function fail(text,retry){
@@ -97,7 +28,7 @@ function fail(text,retry){
 const hex=(location.hash.match(/^#([a-f0-9]{32})/i)||[])[1]
 if(!hex){fail('请使用新人发来的完整链接，或扫描邀请海报上的二维码。');return}
 if(!window.crypto||!crypto.subtle){fail('请用新版微信或系统浏览器打开完整链接。');return}
-const routes={"first":"7b4df82eaf6898f.bin","images":["c775e913fc3604a.bin","30d3a6bbe185b27.bin","7dbfeaa922265c1.bin","c065a5232aa6e49.bin"],"older":"c2975e94a6fff56.bin","length":261094}
+const routes={"first":"f6616ebffc6f9fe.bin","images":["c775e913fc3604a.bin","30d3a6bbe185b27.bin","7dbfeaa922265c1.bin","c065a5232aa6e49.bin"],"older":"c2975e94a6fff56.bin","audio":["f4466095a1f3475.bin","470f8cfd9a265e4.bin","3285a597d3c03d7.bin"],"length":261197}
 const readyLine=document.createElement('div')
 readyLine.style.cssText="width:150px;height:3px;background:#f1dcc4;margin:0 auto 18px"
 readyLine.innerHTML='<div style="width:0%;height:100%;background:#a26441;transition:width .3s"></div>'
@@ -133,23 +64,35 @@ async function retrieve(path,first){
  for(let [name,type,size] of listing){
    let file=bytes.subarray(offset,offset+size)
    offset+=size
-   files[name]=type==='text'?decoder.decode(file):URL.createObjectURL(new Blob([file],{type}))
+   files[name]=name==='track.mp3'?file:type==='text'?decoder.decode(file):URL.createObjectURL(new Blob([file],{type}))
  }
  return files
 }
 try{
  key=await crypto.subtle.importKey('raw',new Uint8Array(hex.match(/../g).map(h=>parseInt(h,16))),'AES-GCM',false,['decrypt'])
- const localAudio=window.AudioContext||window.webkitAudioContext
- const audio=localAudio?new Promise(resolve=>{
-   try{
-     const src='const gen='+makeMusic.toString()+';postMessage(gen())'
-     const worker=new Worker(URL.createObjectURL(new Blob([src],{type:'application/javascript'})))
-     worker.onmessage=e=>{resolve(e.data);window.musicRenderer=worker}
-     worker.onerror=()=>resolve(null)
-     setTimeout(()=>resolve(null),7000)
-   }catch(err){resolve(null)}
- }):null
- const files=await retrieve(routes.first,true)
+ const first=retrieve(routes.first,true)
+ const canStream=typeof MediaSource!=='undefined'&&MediaSource.isTypeSupported('audio/mpeg')
+ const modern=canStream||!!(window.AudioContext||window.webkitAudioContext)
+ const chunks=modern?routes.audio.map(async part=>{
+   for(let run=0;run<3;run++){
+      try{return (await retrieve(part))['track.mp3']}catch(e){await new Promise(r=>setTimeout(r,500*(run+1)))}
+   }
+   return null
+ }):[]
+ const entire=Promise.all(chunks).then(data=>data.every(Boolean)?new Blob(data,{type:'audio/mpeg'}):null)
+ let stream
+ async function audioUrl(){
+   if(!modern)return 'melody.mp3'
+   if(canStream){
+     stream=new MediaSource()
+     return URL.createObjectURL(stream)
+   }
+   const blob=await entire
+   if(!blob)return 'melody.mp3'
+   return URL.createObjectURL(blob)
+ }
+ const bgm=audioUrl()
+ const files=await first
  const webp=await new Promise(resolve=>{
    const check=new Image()
    check.onload=()=>resolve(true)
@@ -157,27 +100,75 @@ try{
    check.src=files['assets/veil.jpg']
  })
  if(!webp)Object.assign(files,await retrieve(routes.older))
- files['assets/light.mp3']=localAudio?(await audio||makeMusic()):'melody.mp3'
+ files['assets/light.mp3']=await Promise.race([bgm,new Promise(r=>setTimeout(()=>r(''),3000))])
  document.title=files.title
  const style=document.createElement('style')
  style.textContent=files.css.replace(/assets\/[\w.-]+/g,name=>files[name])
  document.head.appendChild(style)
  const fragment=document.createElement('template')
- fragment.innerHTML=files.body.replace(/src="(assets\/[\w.-]+)"/g,(_,name)=>'data-picture="'+name+'" src="'+files[name]+'"')
+ fragment.innerHTML=files.body.replace(/src="(assets\/[\w.-]+)"/g,(_,name)=>name==='assets/light.mp3'?'':'data-picture="'+name+'" src="'+files[name]+'"')
  document.getElementById('waitStyle').remove()
  document.body.innerHTML=''
  document.body.appendChild(fragment.content)
  const song=document.querySelector('audio')
- let pendingPlay=false
+ if(!modern){
+   song.loop=false
+   song.addEventListener('ended',()=>{
+     if(document.hidden||document.body.classList.contains('closed'))return
+     song.addEventListener('seeked',()=>{
+       if(!document.hidden&&!document.body.classList.contains('closed'))song.play().catch(()=>{})
+     },{once:true})
+     song.currentTime=0
+   })
+ }
+ let pendingPlay=false,retried=false
  song.addEventListener('play',()=>{pendingPlay=true})
- song.addEventListener('playing',()=>{pendingPlay=false})
+ song.addEventListener('pause',()=>{if(!song.error)pendingPlay=false})
+ async function fallback(){
+   const retryBlob=stream&&!retried
+   retried=true
+   const blob=retryBlob?await entire:null
+   song.src=blob?URL.createObjectURL(blob):'melody.mp3'
+   if(pendingPlay&&!document.hidden)song.play().catch(()=>{})
+ }
  song.addEventListener('error',function(e){
    if(!song.src.startsWith('blob:'))return
    e.stopImmediatePropagation()
-   song.src='melody.mp3'
-   song.load()
-   if(pendingPlay&&!document.hidden)song.play().catch(()=>{})
+   fallback()
  })
+ if(stream)stream.addEventListener('sourceopen',async()=>{
+   try{
+    const buffer=stream.addSourceBuffer('audio/mpeg')
+    for(const part of chunks){
+      const bytes=await part
+      if(!bytes)throw Error('incomplete')
+      await new Promise((ok,fail)=>{
+       buffer.addEventListener('updateend',ok,{once:true})
+       buffer.addEventListener('error',fail,{once:true})
+       buffer.appendBuffer(bytes)
+      })
+    }
+    if(stream.readyState==='open')stream.endOfStream()
+   }catch(e){fallback()}
+ },{once:true})
+ song.preload='auto'
+ if(files['assets/light.mp3'])song.src=files['assets/light.mp3']
+ else {
+   const unlock=()=>{
+     if(song.getAttribute('src'))return
+     song.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='
+     song.loop=false
+     song.play().then(()=>song.pause()).catch(()=>{})
+     song.dataset.requested='yes'
+   }
+   for(const el of document.querySelectorAll('.unseal,.envelope,.music'))el.addEventListener('click',unlock,{once:true})
+   bgm.then(url=>{
+   if(!url){document.querySelector('.music').hidden=true;return}
+   song.loop=true
+   song.src=url
+   if(song.dataset.requested==='yes'&&!document.hidden)song.play().catch(()=>{})
+   })
+ }
  const js=document.createElement('script')
  js.textContent=files.js
  document.body.appendChild(js)
