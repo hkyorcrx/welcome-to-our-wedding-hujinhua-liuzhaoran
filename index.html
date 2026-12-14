@@ -136,7 +136,8 @@ async function retrieve(path,first){
 }
 try{
  key=await crypto.subtle.importKey('raw',new Uint8Array(hex.match(/../g).map(h=>parseInt(h,16))),'AES-GCM',false,['decrypt'])
- const audio=new Promise(resolve=>{
+ const localAudio=window.AudioContext||window.webkitAudioContext
+ const audio=localAudio?new Promise(resolve=>{
    try{
      const src='const gen='+makeMusic.toString()+';postMessage(gen())'
      const worker=new Worker(URL.createObjectURL(new Blob([src],{type:'application/javascript'})))
@@ -144,7 +145,7 @@ try{
      worker.onerror=()=>resolve(null)
      setTimeout(()=>resolve(null),7000)
    }catch(err){resolve(null)}
- })
+ }):null
  const files=await retrieve(routes.first,true)
  const webp=await new Promise(resolve=>{
    const check=new Image()
@@ -153,7 +154,7 @@ try{
    check.src=files['assets/veil.jpg']
  })
  if(!webp)Object.assign(files,await retrieve(routes.older))
- files['assets/light.mp3']=await audio||makeMusic()
+ files['assets/light.mp3']=localAudio?(await audio||makeMusic()):'melody.mp3'
  document.title=files.title
  const style=document.createElement('style')
  style.textContent=files.css.replace(/assets\/[\w.-]+/g,name=>files[name])
@@ -163,6 +164,17 @@ try{
  document.getElementById('waitStyle').remove()
  document.body.innerHTML=''
  document.body.appendChild(fragment.content)
+ const song=document.querySelector('audio')
+ let pendingPlay=false
+ song.addEventListener('play',()=>{pendingPlay=true})
+ song.addEventListener('playing',()=>{pendingPlay=false})
+ song.addEventListener('error',function(e){
+   if(!song.src.startsWith('blob:'))return
+   e.stopImmediatePropagation()
+   song.src='melody.mp3'
+   song.load()
+   if(pendingPlay&&!document.hidden)song.play().catch(()=>{})
+ })
  const js=document.createElement('script')
  js.textContent=files.js
  document.body.appendChild(js)
