@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#f6ede0">
+<title>一封婚礼请柬</title>
+<style id="waitStyle">body{margin:0;font:16px/1.8 "Songti SC",serif;text-align:center;color:#7c2835;background:#fbf5e9}#wait{box-sizing:border-box;padding:0 8vw;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center}#wait svg{width:105px}#wait circle{transform-origin:center;animation:b 1.4s infinite alternate}#wait p{letter-spacing:.16em;max-width:24em}button{font:inherit;color:inherit;padding:5px 14px;background:transparent;border:1px solid #7c2835;border-radius:3px}@keyframes b{to{transform:scale(1.06)}}</style>
+</head>
+<body>
+<div id="wait">
+<svg viewBox="0 0 120 84"><g stroke="#b88b58" fill="#fffaf0"><rect x="5" y="5" rx="2" width="110" height="74"/><path d="M5 79L60 35L115 79M5 5L60 48L115 5"/><circle cx="60" cy="45" r="14" fill="#812b33"/><path fill="#fedda1" d="M60 52Q46 41 56 40Q59 40 60 42Q63 38 66 41Q70 44 60 52Z"/></g></svg>
+<p>正在打开喜帖…</p><button hidden onclick="location.reload()">重新打开</button>
+<noscript>请在可以运行 JavaScript 的浏览器中打开。</noscript>
+</div>
+<script>
+(async function(){
+const wait=document.getElementById('wait')
+function fail(text,retry){
+ wait.querySelector('p').textContent=text
+ wait.querySelector('button').hidden=!retry
+}
+const hex=(location.hash.match(/^#([a-f0-9]{32})/i)||[])[1]
+if(!hex){fail('请使用新人发来的完整链接，或扫描邀请海报上的二维码。');return}
+if(!window.crypto||!crypto.subtle){fail('请用新版微信或系统浏览器打开完整链接。');return}
+const routes={"first":"c3b60e52d583ee2.bin","sound":"c916abd47c6a65a.bin","gallery":"46a9acd446db4b6.bin"}
+let key
+let allFiles={}
+const decoder=new TextDecoder()
+async function retrieve(path){
+ let data
+ for(let n=0;n<3;n++){
+  try{
+   const response=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer'})
+   if(!response.ok)throw Error('unavailable')
+   data=new Uint8Array(await response.arrayBuffer())
+   break
+  }catch(e){if(n===2)throw e;await new Promise(r=>setTimeout(r,500*(n+1)))}
+ }
+ const bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12)))
+ const start=4+new DataView(bytes.buffer).getUint32(0)
+ const listing=JSON.parse(decoder.decode(bytes.slice(4,start)))
+ let offset=start
+ for(let [name,type,size] of listing){
+   let file=bytes.subarray(offset,offset+size)
+   offset+=size
+   allFiles[name]=type==='text'?decoder.decode(file):URL.createObjectURL(new Blob([file],{type}))
+ }
+}
+function banner(){
+ if(document.querySelector('#retry'))return
+ const hint=document.createElement('button')
+ hint.id='retry';hint.style.cssText='position:fixed;bottom:10px;left:50%;transform:translateX(-50%);padding:10px 16px;white-space:nowrap;color:white;background:#7b2932;z-index:30;border-radius:4px'
+ hint.textContent='照片加载未完成，轻触重试'
+ hint.onclick=()=>location.reload()
+ document.body.appendChild(hint)
+}
+try{
+ key=await crypto.subtle.importKey('raw',new Uint8Array(hex.match(/../g).map(h=>parseInt(h,16))),'AES-GCM',false,['decrypt'])
+ const first=retrieve(routes.first)
+ const sound=retrieve(routes.sound).then(()=>true,()=>false)
+ await first
+ const gallery=retrieve(routes.gallery).then(()=>true,()=>false)
+ const musicReady=await Promise.race([sound,new Promise(r=>setTimeout(()=>r(false),1900))])
+ const style=document.createElement('style')
+ style.textContent=allFiles.css.replace(/assets\/[\w.-]+/g,name=>allFiles[name])+'img[data-invite-src]{visibility:hidden}'
+ document.head.appendChild(style)
+ const fragment=document.createElement('template')
+ fragment.innerHTML=allFiles.body.replace(/src="(assets\/[\w.-]+)"/g,(_,name)=>allFiles[name]?'src="'+allFiles[name]+'"':'data-invite-src="'+name+'"')
+ document.title=allFiles.title
+ document.getElementById('waitStyle').remove()
+ document.body.innerHTML=''
+ document.body.appendChild(fragment.content)
+ const js=document.createElement('script')
+ js.textContent=allFiles.js
+ document.body.appendChild(js)
+ const audio=document.querySelector('audio')
+ const button=document.querySelector('.music')
+ const activate=()=>{
+   for(const el of document.querySelectorAll('[data-invite-src]')){
+     const name=el.getAttribute('data-invite-src')
+     if(allFiles[name]){el.src=allFiles[name];el.removeAttribute('data-invite-src')}
+   }
+ }
+ sound.then(ok=>{
+   if(!ok){button.hidden=true;return}
+   activate()
+   if(document.body.classList.contains('closed')&&!document.body.classList.contains('opening'))return
+   if(!musicReady && document.body.classList.contains('opening'))audio.play().catch(()=>{})
+ })
+ gallery.then(ok=>{if(ok)activate();else banner()})
+}catch(e){fail('请核对链接是否完整，并在网络稳定时重试。',true)}
+})()
+</script>
+</body>
+</html>
