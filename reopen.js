@@ -2,7 +2,7 @@
 // Only handle the small entry page and invitation files within this site's scope.
 const scope=self.registration.scope
 const pageCache='invite-pages:'+scope
-const name='invite-60c246d7d349b872.js'
+const name='invite-6bd53c14c7e7ac06.js'
 const home=new URL('./',scope).href
 const boot=new URL(name,scope).href
 const byName=/^invite-[0-9a-f]{16}\.js$/

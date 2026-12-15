@@ -6,18 +6,28 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#f6ede0">
-<link rel="preload" href="invite-60c246d7d349b872.js" as="script">
+<link rel="preload" href="invite-6bd53c14c7e7ac06.js" as="script">
 <link rel="icon" href="data:,">
 <title>Welcome to Our Wedding-hujinhua-liuzhaoran</title>
 <meta property="og:title" content="Welcome to Our Wedding-hujinhua-liuzhaoran">
 <meta name="description" content="我们结婚啦！这一天，很想见到你。">
 <meta property="og:description" content="我们结婚啦！这一天，很想见到你。">
-<style id="waitStyle">body{margin:0;font:16px/1.8 "Songti SC",serif;text-align:center;color:#7c2835;background:#fbf5e9}#wait{box-sizing:border-box;padding:0 8vw;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center}#wait svg{width:105px}#wait circle{transform-origin:center;animation:b 1.4s infinite alternate}#wait p{letter-spacing:.16em;max-width:24em}button{font:inherit;color:inherit;padding:5px 14px;background:transparent;border:1px solid #7c2835;border-radius:3px}@keyframes b{to{transform:scale(1.06)}}</style>
+<style id="waitStyle">
+body{margin:0;overflow:hidden;background:#fbf5e9}
+#wait{position:fixed;inset:0;z-index:100;box-sizing:border-box;padding:0 8vw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:manipulation;background:#fbf5e9;color:#7c2835;font:17px/1.6 Georgia,"Songti SC",serif}
+#wait svg{width:105px;display:block}
+#wait circle{transform-origin:60px 45px;animation:pulseSeal 1.4s infinite alternate}
+#wait p{margin:18px 0 0;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+#wait button{font:inherit;color:inherit;margin-top:16px;padding:6px 16px;background:none;border:1px solid #a97259;border-radius:4px}
+body:not(.ready) :is(.music,#cover,#story),body:not(.ready) :is(#cover,#story) *{visibility:hidden!important;pointer-events:none!important;animation:none!important}
+@keyframes pulseSeal{to{transform:scale(1.09)}}
+@media(prefers-reduced-motion:reduce){#wait circle{animation:none}}
+</style>
 </head>
 <body>
 <div id="wait">
-<svg viewBox="0 0 120 84"><g stroke="#b88b58" fill="#fffaf0"><rect x="5" y="5" rx="2" width="110" height="74"/><path d="M5 79L60 35L115 79M5 5L60 48L115 5"/><circle cx="60" cy="45" r="14" fill="#812b33"/><path fill="#fedda1" d="M60 52Q46 41 56 40Q59 40 60 42Q63 38 66 41Q70 44 60 52Z"/></g></svg>
-<p role="status" aria-live="polite">正在打开喜帖…</p><button hidden>轻触重试</button>
+<svg viewBox="0 0 120 84" aria-hidden="true"><g stroke="#b88b58" fill="#fffaf0"><rect x="5" y="5" rx="2" width="110" height="74"/><path d="M5 79L60 35L115 79M5 5L60 48L115 5"/><circle cx="60" cy="45" r="14" fill="#812b33"/><path fill="#fedda1" d="M60 52Q46 41 56 40Q59 40 60 42Q63 38 66 41Q70 44 60 52Z"/></g></svg>
+<p role="status" aria-live="polite">0%</p><button type="button" hidden>轻触重试</button>
 <noscript>请在可以运行 JavaScript 的浏览器中打开。</noscript>
 </div>
 <script>
@@ -28,7 +38,7 @@ function load(){
  clearTimeout(t);
  btn.hidden=true;
  var s=document.createElement('script'),id=++n;
- msg.textContent=n>1?'连接中断，正在重试…':'正在打开喜帖…';
+ msg.textContent='0%';
  function retry(){
   if(window.inviteStarted||id!==n)return;
   clearTimeout(t);
@@ -37,7 +47,7 @@ function load(){
   if(n<4)t=setTimeout(load,350*n);
   else{msg.textContent='连接暂时中断，请检查网络';btn.hidden=false}
  }
- s.src='invite-60c246d7d349b872.js'+(n>1?'?r='+n:'');
+ s.src='invite-6bd53c14c7e7ac06.js'+(n>1?'?r='+n:'');
  s.onerror=retry;
  s.onload=function(){if(!window.inviteStarted)retry();else clearTimeout(t)};
  t=setTimeout(retry,17000);
