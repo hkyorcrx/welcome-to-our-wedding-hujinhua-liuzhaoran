@@ -2,10 +2,13 @@
 // Only handle the small entry page and invitation files within this site's scope.
 const scope=self.registration.scope
 const pageCache='invite-pages:'+scope
-const name='invite-2e652ba00d6697a2.js'
+const name='invite-58728a06fe4b1066.js'
 const home=new URL('./',scope).href
 const boot=new URL(name,scope).href
 const card=new URL('card.html',scope).href
+const groom=new URL('groom.html',scope).href
+const otherBoot=new URL('invite-5fa302edf8df4154.js',scope).href
+const entries=new Map([[home,name],[card,name],[groom,'invite-5fa302edf8df4154.js']])
 const byName=/^invite-[0-9a-f]{16}\.js$/
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function readCached(url){
@@ -22,11 +25,21 @@ async function prime(url){
  const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
  if(!res.ok||res.redirected)return
  const text=await res.clone().text()
- if(url===boot?!text.includes('window.inviteStarted'):!text.includes(name))return
+ if(entries.has(url)?!text.includes(entries.get(url)):!text.includes('window.inviteStarted'))return
  await save(url,res)
 }
 self.addEventListener('install',event=>event.waitUntil((async()=>{
- await Promise.all([home,card,boot].map(url=>prime(url).catch(()=>{})))
+ // Prime only the edition that opened the site. Never serve the other family's page as fallback.
+ const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+ const pages=new Set()
+ for(const tab of tabs){
+   const url=new URL(tab.url)
+   if(!url.href.startsWith(scope))continue
+   const page=url.origin+url.pathname
+   if(page===groom){pages.add(groom);pages.add(otherBoot)}
+   else if(page===home||page===card||page===home+'index.html'){pages.add(home);pages.add(card);pages.add(boot)}
+ }
+ await Promise.all([...pages].map(url=>prime(url).catch(()=>{})))
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
@@ -39,7 +52,7 @@ async function openDocument(request,key){
    if(res===cached)return cached
    if(res.ok&&!res.redirected){
     const content=await res.clone().text()
-    if(content.includes('</html>')&&content.includes('invite-')){if(content.includes(name))await save(key,res);return res}
+    if(content.includes('</html>')&&content.includes('invite-')){if(content.includes(entries.get(key)))await save(key,res);return res}
    }
    if(res.status>=400&&res.status<500&&res.status!==408&&res.status!==429)return res
   }catch(e){}
@@ -53,8 +66,9 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||!req.url.startsWith(scope))return
  const url=new URL(req.url)
  const path=url.pathname.slice(new URL(scope).pathname.length)
- if(req.mode==='navigate'&&(path===''||path==='index.html'||path==='card.html')){
-  event.respondWith(openDocument(req,path==='card.html'?card:home))
+ const page=path==='index.html'?home:url.origin+url.pathname
+ if(req.mode==='navigate'&&entries.has(page)){
+  event.respondWith(openDocument(req,page))
  }else if(byName.test(path)){
   event.respondWith((async()=>{
    const clean=new URL(path,scope).href

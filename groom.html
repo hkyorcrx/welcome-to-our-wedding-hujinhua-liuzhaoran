@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#f6ede0">
+<link rel="preload" href="invite-5fa302edf8df4154.js" as="script">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/joy.jpg">
+<meta property="og:image:width" content="500">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="囍字火漆信封">
+<link rel="image_src" href="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/joy.jpg">
+<link rel="icon" type="image/jpeg" href="joy.jpg">
+<title>我们结婚啦！请你来喝喜酒</title>
+<meta property="og:title" content="我们结婚啦！请你来喝喜酒">
+<meta name="description" content="诚邀你和家人参加我们的婚礼。点开喜帖，婚礼那天见！">
+<meta property="og:description" content="诚邀你和家人参加我们的婚礼。点开喜帖，婚礼那天见！">
+<style id="waitStyle">
+body{margin:0;overflow:hidden;background:#fbf5e9}
+#wait{position:fixed;inset:0;z-index:100;box-sizing:border-box;padding:0 8vw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:manipulation;background:#fbf5e9;color:#7c2835;font:17px/1.6 Georgia,"Songti SC",serif}
+#wait svg{width:105px;display:block}
+#wait circle{transform-origin:60px 45px;animation:pulseSeal 1.4s infinite alternate}
+#wait p{margin:18px 0 0;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+#wait button{font:inherit;color:inherit;margin-top:16px;padding:6px 16px;background:none;border:1px solid #a97259;border-radius:4px}
+body:not(.ready) :is(.music,#cover,#story),body:not(.ready) :is(#cover,#story) *{visibility:hidden!important;pointer-events:none!important;animation:none!important}
+@keyframes pulseSeal{to{transform:scale(1.09)}}
+@media(prefers-reduced-motion:reduce){#wait circle{animation:none}}
+</style>
+</head>
+<body>
+<img aria-hidden="true" alt="" width="500" height="500" style="position:absolute;width:1px;height:1px;clip-path:inset(50%);pointer-events:none" src="joy.jpg">
+<script>(function(){var observer=new MutationObserver(function(){var names=document.querySelector(".sky .names");if(!names)return;observer.disconnect();var title=names.textContent.trim()+"的婚礼请柬";document.title=title;document.querySelector('meta[property="og:title"]').content=title});observer.observe(document.body,{childList:true})})()</script>
+<div id="wait">
+<svg viewBox="0 0 120 84" aria-hidden="true"><g stroke="#b88b58" fill="#fffaf0"><rect x="5" y="5" rx="2" width="110" height="74"/><path d="M5 79L60 35L115 79M5 5L60 48L115 5"/><circle cx="60" cy="45" r="14" fill="#812b33"/><path fill="#fedda1" d="M60 52Q46 41 56 40Q59 40 60 42Q63 38 66 41Q70 44 60 52Z"/></g></svg>
+<p role="status" aria-live="polite">0%</p><button type="button" hidden>轻触重试</button>
+<noscript>请在可以运行 JavaScript 的浏览器中打开。</noscript>
+</div>
+<script>
+(function(){
+var box=document.getElementById('wait'),msg=box.querySelector('p'),btn=box.querySelector('button'),n=0,t;
+function load(){
+ if(window.inviteStarted)return;
+ clearTimeout(t);
+ btn.hidden=true;
+ var s=document.createElement('script'),id=++n;
+ msg.textContent='0%';
+ function retry(){
+  if(window.inviteStarted||id!==n)return;
+  clearTimeout(t);
+  s.onerror=s.onload=null;
+  s.remove();
+  if(n<4)t=setTimeout(load,350*n);
+  else{msg.textContent='连接暂时中断，请检查网络';btn.hidden=false}
+ }
+ s.src='invite-5fa302edf8df4154.js'+(n>1?'?r='+n:'');
+ s.onerror=retry;
+ s.onload=function(){if(!window.inviteStarted)retry();else clearTimeout(t)};
+ t=setTimeout(retry,17000);
+ document.head.appendChild(s);
+}
+btn.onclick=function(){if(window.inviteStarted)location.reload();else{n=0;load()}};
+window.addEventListener('online',function(){if(!window.inviteStarted){n=0;load()}});
+load();
+})();
+</script>
+</body>
+</html>
