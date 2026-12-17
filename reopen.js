@@ -2,13 +2,13 @@
 // Only handle the small entry page and invitation files within this site's scope.
 const scope=self.registration.scope
 const pageCache='invite-pages:'+scope
-const name='invite-6f0449b6b5161f25.js'
+const name='invite-d74f2aa03bc95738.js'
 const home=new URL('./',scope).href
 const boot=new URL(name,scope).href
 const card=new URL('card.html',scope).href
 const groom=new URL('groom.html',scope).href
-const otherBoot=new URL('invite-a598bfd94073a031.js',scope).href
-const entries=new Map([[home,name],[card,name],[groom,'invite-a598bfd94073a031.js']])
+const otherBoot=new URL('invite-ba1bae34a985bf9d.js',scope).href
+const entries=new Map([[home,name],[card,name],[groom,'invite-ba1bae34a985bf9d.js']])
 const byName=/^invite-[0-9a-f]{16}\.js$/
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function readCached(url){
