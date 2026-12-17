@@ -2,9 +2,10 @@
 // Only handle the small entry page and invitation files within this site's scope.
 const scope=self.registration.scope
 const pageCache='invite-pages:'+scope
-const name='invite-c7289f2631bc1140.js'
+const name='invite-2e652ba00d6697a2.js'
 const home=new URL('./',scope).href
 const boot=new URL(name,scope).href
+const card=new URL('card.html',scope).href
 const byName=/^invite-[0-9a-f]{16}\.js$/
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function readCached(url){
@@ -21,16 +22,16 @@ async function prime(url){
  const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
  if(!res.ok||res.redirected)return
  const text=await res.clone().text()
- if(url===home?!text.includes(name):!text.includes('window.inviteStarted'))return
+ if(url===boot?!text.includes('window.inviteStarted'):!text.includes(name))return
  await save(url,res)
 }
 self.addEventListener('install',event=>event.waitUntil((async()=>{
- await Promise.all([prime(home).catch(()=>{}),prime(boot).catch(()=>{})])
+ await Promise.all([home,card,boot].map(url=>prime(url).catch(()=>{})))
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
-async function openDocument(request){
- const cached=await readCached(home)
+async function openDocument(request,key){
+ const cached=await readCached(key)
  for(let i=0;i<3;i++){
   try{
    const attempt=fetch(request)
@@ -38,7 +39,7 @@ async function openDocument(request){
    if(res===cached)return cached
    if(res.ok&&!res.redirected){
     const content=await res.clone().text()
-    if(content.includes('</html>')&&content.includes('invite-'))return res
+    if(content.includes('</html>')&&content.includes('invite-')){if(content.includes(name))await save(key,res);return res}
    }
    if(res.status>=400&&res.status<500&&res.status!==408&&res.status!==429)return res
   }catch(e){}
@@ -52,8 +53,8 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||!req.url.startsWith(scope))return
  const url=new URL(req.url)
  const path=url.pathname.slice(new URL(scope).pathname.length)
- if(req.mode==='navigate'&&(path===''||path==='index.html')){
-  event.respondWith(openDocument(req))
+ if(req.mode==='navigate'&&(path===''||path==='index.html'||path==='card.html')){
+  event.respondWith(openDocument(req,path==='card.html'?card:home))
  }else if(byName.test(path)){
   event.respondWith((async()=>{
    const clean=new URL(path,scope).href
