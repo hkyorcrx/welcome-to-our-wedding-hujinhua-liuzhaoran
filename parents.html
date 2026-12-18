@@ -20,30 +20,17 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:#56100e;color:#ffebbd;text-align:center;font:16px/1.5 "Songti SC",STSong,serif;-webkit-text-size-adjust:100%}
-body{padding-top:env(safe-area-inset-top,0px)}
-button,a{font:inherit;color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button,.get{min-height:44px;border:1px solid #dca464b3;border-radius:4px;background:#781815;padding:9px 13px;letter-spacing:.05em;cursor:pointer}
-button:active,.get:active{background:#982618}
-button:focus-visible,a:focus-visible{outline:2px solid #fff6da;outline-offset:2px}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#loading button{font:inherit;color:inherit;min-height:44px;border:1px solid #dca464b3;border-radius:4px;background:#781815;padding:9px 13px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation}
+#loading button:active{background:#982618}
+#loading button:focus-visible{outline:2px solid #fff6da;outline-offset:2px}
 #loading{height:94vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:0 11vw}
 #loading img{width:106px;height:106px}
 #loading p{margin:0;line-height:1.9;letter-spacing:.06em}
 #page{width:100%;max-width:540px;margin:0 auto;overflow:hidden;position:relative}
 #page main{transform-origin:0 0}
 #page .where p{user-select:text;-webkit-user-select:text}
-nav{margin:auto;max-width:540px;padding:18px 6% max(24px,env(safe-area-inset-bottom,0px));padding-left:min(6%,29px);padding-right:min(6%,29px);display:flex;gap:14px;justify-content:center}
-nav button{flex:1;font-size:16px}
-#share,#copyLink{background:#ffe3ae;color:#7d1910;border-color:#ffe3ae;font-weight:600}
-#share:active,#copyLink:active{background:#e6b979}
-#notice{position:fixed;left:50%;bottom:calc(34px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;padding:12px 18px;background:#38110efa;color:#fff1c4;border-radius:5px;white-space:nowrap;pointer-events:none;font:16px/1.45 system-ui,sans-serif}
-#notice:empty{display:none}
-#box{position:fixed;inset:0;z-index:3;display:grid;align-items:center;justify-items:center;background:#290403eb;padding: max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain}
-#box>div{width:100%;max-width:455px;position:relative;display:flex;flex-direction:column;gap:12px;align-items:center}
-#box p{margin:0;font:15px/1.55 "PingFang SC",sans-serif;color:#ffe9bf}
-#poster{display:block;max-width:96%;height:auto;max-height:calc(100vh - 168px);max-height:calc(100dvh - 168px);min-height:160px;object-fit:contain;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
-#box .actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px}
-#fallback{width:100%;font:16px/1.5 system-ui,sans-serif;color:#55120c;background:#ffedcf;border:0;padding:8px}
-#close{display:block;background:transparent;color:#ffedc5;min-height:42px}
+
 @media(prefers-reduced-motion:no-preference){
  #loading img{animation:shine 1.35s ease-in-out infinite alternate}
  @keyframes shine{from{opacity:.65}to{opacity:1}}
@@ -55,27 +42,14 @@ nav button{flex:1;font-size:16px}
 <body>
 <div id="loading"><img src="parents-joy.jpg" alt="囍"><p role="status">喜柬开启中</p><button hidden type="button">重新打开</button></div>
 <div id="page" hidden></div>
-<nav hidden aria-label="请柬操作"><button id="copyAddress" type="button">复制地址</button><button id="share" type="button">保存与转发</button></nav>
-<div id="box" hidden role="dialog" aria-modal="true" aria-label="保存与转发请柬">
- <div>
-  <p id="guide" aria-live="polite"></p>
-  <img id="poster" alt="带有电子请柬二维码的婚礼邀请函" hidden>
-  <input id="fallback" type="text" readonly hidden aria-label="请复制下方内容">
-  <div class="actions"><a id="save" class="get" download="婚礼邀请函.jpg" hidden>保存图片</a><button id="copyLink" type="button">复制请柬链接</button></div>
-  <button type="button" id="close">返回请柬</button>
- </div>
-</div>
-<div role="status" id="notice"></div>
+
 <script>
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
-const wait=$('#loading'),page=$('#page'),nav=$('nav'),box=$('#box'),guide=$('#guide'),fallback=$('#fallback');
-const poster=$('#poster'),save=$('#save'),copyLink=$('#copyLink');
-const wechat=/MicroMessenger/i.test(navigator.userAgent);
+const wait=$('#loading'),page=$('#page');
 const match=location.hash.match(/^#([a-f0-9]{32})(?:$|[?&])/i);
-const base='https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents.html';
-let secret,timer,openedBy,getting;
+let secret;
 function fail(text,retry){
   wait.querySelector('p').textContent=text;
   wait.querySelector('button').hidden=!retry;
@@ -83,7 +57,7 @@ function fail(text,retry){
 wait.querySelector('button').onclick=()=>location.reload();
 if(!match){fail('请打开邀请人发来的完整链接，或长按邀请函上的二维码。',false);return}
 if(!window.crypto||!window.crypto.subtle){fail('请用新版微信或手机浏览器打开完整链接。',false);return}
-const link=base+'#'+match[1];
+
 async function read(file){
  for(let n=0;n<3;n++){
   const controller=window.AbortController?new AbortController():null;
@@ -108,71 +82,12 @@ function fit(){
 window.addEventListener('resize',fit);
 if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe(page);
-function toast(msg){
- clearTimeout(timer);$('#notice').textContent=msg;
- timer=setTimeout(()=>$('#notice').textContent='',2400);
-}
-function show(trigger){
- openedBy=trigger;
- box.hidden=false;
- document.body.style.overflow='hidden';
- page.inert=nav.inert=true;
- $('#close').focus({preventScroll:true});
-}
-function hide(){
- box.hidden=true;
- document.body.style.overflow='';
- page.inert=nav.inert=false;
- openedBy.focus({preventScroll:true});
-}
-$('#close').onclick=hide;
-box.onclick=e=>{if(e.target===box)hide()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden)hide()});
-async function copy(text,success,trigger){
- try{await navigator.clipboard.writeText(text);toast(success);return}catch(e){}
- const input=document.createElement('textarea');
- input.value=text;input.readOnly=true;input.style='opacity:0;position:fixed;top:0;left:0;font-size:16px';
- document.body.appendChild(input);
- let ok=false;
- try{input.focus();input.select();input.setSelectionRange(0,text.length);ok=document.execCommand('copy')}catch(e){}
- input.remove();
- if(ok){toast(success);return}
- if(box.hidden){show(trigger);poster.hidden=save.hidden=copyLink.hidden=true}
- fallback.value=text;
- fallback.hidden=false;
- guide.textContent='请长按下方文字，选择复制';
- fallback.focus();fallback.select();
-}
-copyLink.onclick=()=>copy(link,'链接已复制，可粘贴到微信',copyLink);
-$('#copyAddress').onclick=function(){copy($('.where p').textContent.trim(),'婚宴地址已复制',this)};
-function getPoster(){
- if(!getting)getting=read('6e9f9bf06886db8.bin').then(data=>new Promise((resolve,reject)=>{
-   const reader=new FileReader();
-   reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(new Blob([data],{type:'image/jpeg'}));
- })).catch(e=>{getting=null;throw e});
- return getting;
-}
-$('#share').onclick=async function(){
- show(this);
- fallback.hidden=true;
- copyLink.hidden=false;
- guide.textContent='正在打开高清请柬…';
- try{
-  const src=await getPoster();
-  if(openedBy!==this||box.hidden)return;
-  poster.src=src;
-  if(poster.decode)await poster.decode();
-  if(openedBy!==this||box.hidden)return;
-  poster.hidden=false;
-  save.hidden=wechat;save.href=src;
-  if(fallback.hidden)guide.textContent=wechat?'长按下方请柬，保存图片或发送给朋友':'可保存带二维码的请柬，或复制链接转发';
- }catch(e){guide.textContent='海报暂时未加载，请复制请柬链接转发。'}
-};
+
 (async()=>{
  try{
   const key=Uint8Array.from(match[1].match(/../g),s=>parseInt(s,16));
   secret=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);
-  const data=await read('898f96160dd1c86.bin');
+  const data=await read('99d5de420669522.bin');
   const length=new DataView(data).getUint32(0);
   const content=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,length)));
   let offset=length+4;
@@ -195,7 +110,7 @@ $('#share').onclick=async function(){
   if(!image.naturalWidth)throw Error('No photo');
   document.title=content.title;
   $('meta[property="og:title"]').content=content.title;
-  page.hidden=nav.hidden=false;fit();
+  page.hidden=false;fit();
   wait.remove();
  }catch(e){fail(e.name==='OperationError'?'链接不完整，请重新打开原请柬。':'连接暂时中断，请重试。',true)}
 })();
