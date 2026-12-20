@@ -8,40 +8,50 @@
 <meta name="theme-color" content="#71110f">
 <title>吾家有喜，爱女出阁｜婚礼邀请函</title>
 <meta property="og:title" content="吾家有喜，爱女出阁｜婚礼邀请函">
-<meta name="description" content="良辰已定，敬备喜宴。诚邀您携家人见证他们的幸福时刻。">
-<meta property="og:description" content="良辰已定，敬备喜宴。诚邀您携家人见证他们的幸福时刻。">
+<meta name="description" content="良辰已定，敬备喜宴。恭候您阖家光临。">
+<meta property="og:description" content="良辰已定，敬备喜宴。恭候您阖家光临。">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-joy.jpg">
-<meta property="og:image:width" content="540"><meta property="og:image:height" content="540">
-<meta property="og:image:alt" content="红底金囍">
-<link rel="image_src" href="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-joy.jpg">
-<link rel="icon" href="data:,">
+<meta property="og:image" content="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal.jpg">
+<meta property="og:image:secure_url" content="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="360"><meta property="og:image:height" content="360">
+<meta property="og:image:alt" content="牡丹压花红纸上的烫金双喜">
+<meta itemprop="image" content="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal.jpg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal.jpg">
+<link rel="image_src" href="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal.jpg">
+<link rel="icon" type="image/jpeg" sizes="96x96" href="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal-icon.jpg">
+<link rel="apple-touch-icon" href="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal.jpg">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:#56100e;color:#ffebbd;text-align:center;font:16px/1.5 "Songti SC",STSong,serif;-webkit-text-size-adjust:100%}
-body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 #loading button{font:inherit;color:inherit;min-height:44px;border:1px solid #dca464b3;border-radius:4px;background:#781815;padding:9px 13px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation}
 #loading button:active{background:#982618}
 #loading button:focus-visible{outline:2px solid #fff6da;outline-offset:2px}
-#loading{height:94vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:0 11vw}
-#loading img{width:106px;height:106px}
-#loading:not(.error):before{content:"囍";display:block;font:46px/1.8 "Songti SC",SimSun,serif;width:84px;border:1px solid #e7b771;outline:1px solid #c48741;outline-offset:5px;border-radius:50%;color:#ffdc9f;background:#881610}
+#loading{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:0 11vw}
+#emblem{width:94px;position:relative;margin:0 auto 21px;pointer-events:none}
+#emblem:not(.opened){border-radius:5px;overflow:hidden;box-shadow:0 5px 20px #2301004d,0 0 0 1px #e4b56a}
+#emblem:not(.opened):before{content:"囍";position:absolute;inset:0;color:#ffdc9f;background:#881610;font:48px/94px "Songti SC",SimSun,serif}
+#emblem img{position:relative;display:block;width:100%;height:auto}
+#emblem.opened{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;width:360px;max-width:100%}
 #loading p{margin:0;line-height:1.9;letter-spacing:.06em}
-#page{width:100%;max-width:540px;margin:0 auto;overflow:hidden;position:relative}
+#page{width:100%;max-width:540px;margin:0 auto;overflow:hidden;position:relative;z-index:1;background:#71110f}
 #page main{transform-origin:0 0}
 #page .where p{user-select:text;-webkit-user-select:text}
 
 @media(prefers-reduced-motion:no-preference){
- #loading:before{animation:shine 1.35s ease-in-out infinite alternate}
- @keyframes shine{from{opacity:.65}to{opacity:1}}
+ #emblem:not(.opened){animation:shine 1.35s ease-in-out infinite alternate}
+ @keyframes shine{from{opacity:.86}to{opacity:1}}
  #page h1{background-size:145% 100%;animation:foil 2.5s ease-out both}
  @keyframes foil{from{background-position:95% 50%}to{background-position:30% 50%}}
 }
 </style>
 </head>
 <body>
-<div id="loading"><img hidden loading="lazy" fetchpriority="low" src="parents-joy.jpg" alt="囍"><p role="status">喜柬开启中</p><button hidden type="button">重新打开</button></div>
+<div id="emblem" aria-hidden="true"><img id="share-cover" src="https://hkyorcrx.github.io/welcome-to-our-wedding-hujinhua-liuzhaoran/parents-seal.jpg" width="360" height="360" loading="eager" decoding="async" fetchpriority="low" alt="红底金囍" onerror="this.style.opacity='0'"></div>
+<div id="loading"><p role="status">喜柬开启中</p><button hidden type="button">重新打开</button></div>
 <div id="page" hidden></div>
 
 <script>
@@ -53,7 +63,6 @@ const match=location.hash.match(/^#([a-f0-9]{32})(?:$|[?&])/i);
 let secret;
 function fail(text,retry){
   wait.classList.add('error');
-  wait.querySelector('img').hidden=false;
   wait.querySelector('p').textContent=text;
   wait.querySelector('button').hidden=!retry;
 }
@@ -144,6 +153,8 @@ if(window.ResizeObserver)new ResizeObserver(fit).observe(page);
   if(image.naturalWidth!==864||image.naturalHeight!==960)throw Error('Wrong preview');
   document.title=content.title;
   $('meta[property="og:title"]').content=content.title;
+  // Keep a stable, publicly readable first image after the private photo is decoded.
+  $('#emblem').classList.add('opened');
   page.hidden=false;fit();
   wait.remove();
   upgrade(image);
