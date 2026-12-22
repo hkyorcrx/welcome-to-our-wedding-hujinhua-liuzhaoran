@@ -38,8 +38,21 @@ body{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-dire
 #page{width:100%;max-width:540px;margin:0 auto;overflow:hidden;position:relative;z-index:1;background:#71110f}
 #page main{transform-origin:0 0}
 #page .where p{user-select:text;-webkit-user-select:text}
+#sound{position:absolute;z-index:2;left:81%;top:0;width:44px;height:44px;transform:translate(-50%,-50%);margin-top:8.7%;display:grid;place-items:center;padding:0;border:0;background:transparent;color:#ffe2a0;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#sound svg{width:31px;height:31px;filter:drop-shadow(0 1px 2px #37030270)}
+#sound:focus-visible{outline:1px solid #ffda87;outline-offset:-3px;border-radius:50%}
+#sound:active svg{transform:scale(.92)}
+#sound .quiet{display:none}
+#sound[data-state="off"] .quiet,#sound[data-state="error"] .quiet{display:block}
+#sound[data-state="waiting"] .rim{stroke-dasharray:22 92}
+#sound[data-state="playing"] .rim{stroke-dasharray:4 4;opacity:.8}
+#sound[data-state="error"]{color:#fff1d6}
+@media(max-width:350px){#sound svg{width:26px;height:26px}}
 
 @media(prefers-reduced-motion:no-preference){
+ #sound[data-state="waiting"] .rim,#sound[data-state="playing"] .rim{transform-origin:20px 20px;animation:disc 1.2s linear infinite}
+ #sound[data-state="playing"] .rim{animation-duration:12s}
+ @keyframes disc{to{transform:rotate(360deg)}}
  #emblem{animation:shine 1.35s ease-in-out infinite alternate}
  @keyframes shine{from{opacity:.86}to{opacity:1}}
  #page h1{background-size:145% 100%;animation:foil 2.5s ease-out both}
@@ -49,6 +62,15 @@ body{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-dire
 <div id="emblem" aria-hidden="true"></div>
 <div id="loading"><p role="status">喜柬开启中</p><button hidden type="button">重新打开</button></div>
 <div id="page" hidden></div>
+<button id="sound" type="button" aria-label="播放背景音乐" aria-pressed="false" hidden>
+ <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+  <circle cx="20" cy="20" r="18.8" stroke-width=".9" fill="#791311"/>
+  <circle class="rim" cx="20" cy="20" r="16.3" stroke-width=".85" opacity=".65"/>
+  <path d="M16.4 25.5V14.2l10.4-2.8v11.4M16.4 17l10.4-2.8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="currentColor" stroke="none"><ellipse cx="13.8" cy="26.2" rx="3.8" ry="2.8" transform="rotate(-22 13.8 26.2)"/><ellipse cx="24.2" cy="23.5" rx="3.8" ry="2.8" transform="rotate(-22 24.2 23.5)"/></g>
+  <g class="quiet" stroke-linecap="round"><path d="M10.5 10.5l19 19" stroke="#791311" stroke-width="4.5"/><path d="M10.5 10.5l19 19" stroke-width="1.7"/></g>
+ </svg>
+</button>
 
 <script>
 (function(){
@@ -69,6 +91,187 @@ if(!window.crypto||!window.crypto.subtle){fail('请用新版微信或手机浏�
 function decrypt(raw){
  return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12)},secret,raw.subarray(12));
 }
+function setUpMusic(files,photoStarted){
+ const control=document.getElementById('sound');
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ let context,clip,whole,element,trackURL,source,startedAt=0,position=0;
+ let paused=false,requested=false,waiting=false,downloading=false,failed=false,background=false,active=false,canLoad=false,unavailable=false;
+ const pieces=[];
+ function draw(){
+  const playing=active&&!paused&&!document.hidden;
+  const state=failed?'error':playing?'playing':waiting&&!paused?'waiting':'off';
+  control.dataset.state=state;
+  control.setAttribute('aria-pressed',String(playing));
+  control.setAttribute('aria-label',({off:'播放背景音乐',waiting:'正在加载音乐，轻触可取消',playing:'暂停背景音乐',error:'重试播放背景音乐'})[state]);
+ }
+ function failMusic(){
+  waiting=false;
+  failed=true;
+  draw();
+ }
+ async function fetchPart(index){
+  if(pieces[index])return pieces[index];
+  for(let attempt=0;attempt<3;attempt++){
+   if(attempt)await new Promise(r=>setTimeout(r,600*attempt));
+   const aborter=window.AbortController?new AbortController():null;
+   const timer=aborter?setTimeout(()=>aborter.abort(),35000):0;
+   try{
+    const response=await fetch(files[index],{credentials:'omit',referrerPolicy:'no-referrer',cache:attempt?'reload':'force-cache',priority:'low',signal:aborter?aborter.signal:undefined});
+    if(!response.ok)throw Error('Audio unavailable');
+    return pieces[index]=new Uint8Array(await decrypt(new Uint8Array(await response.arrayBuffer())));
+   }catch(e){if(attempt===2||!navigator.onLine)throw e}
+   finally{clearTimeout(timer)}
+  }
+ }
+ function decode(bytes){
+  return new Promise((ok,bad)=>context.decodeAudioData(bytes.slice().buffer,ok,bad));
+ }
+ function fallback(){
+  if(!element){
+   element=new Audio();
+   element.loop=true;
+   element.preload='auto';
+   element.setAttribute('playsinline','');
+   element.onplaying=()=>{if(paused||document.hidden){element.pause();return}active=true;waiting=false;draw()};
+   element.onpause=()=>{active=false;draw()};
+   element.onerror=()=>{
+    active=false;
+    if(element.error&&element.error.code===4){
+     unavailable=paused=true;
+     control.hidden=true;
+     control.dataset.state='unsupported';
+    }else failMusic();
+   };
+  }
+  if(!trackURL&&pieces[files.length-1]){
+   trackURL=URL.createObjectURL(new Blob(pieces,{type:'audio/mpeg'}));
+   element.src=trackURL;
+  }
+  if(!trackURL||paused||document.hidden||!requested||unavailable)return;
+  if(element.error)element.load();
+  const p=element.play();
+  if(p&&p.catch)p.catch(()=>{if(unavailable||paused||document.hidden)return;active=waiting=false;requested=false;draw()});
+ }
+ // All three buffers start on frame zero of a single encode. Schedule the
+ // longer one on the same audio clock, with no overlapping voices.
+ function playReady(){
+  if(!requested||paused||document.hidden)return;
+  if(element||!context){fallback();return}
+  if(context.state!=='running')return;
+  if(!clip)return;
+  if(source&&source.buffer===clip){active=true;waiting=false;draw();return}
+  const next=context.createBufferSource();
+  next.buffer=clip;
+  next.connect(context.destination);
+  next.loop=!!whole;
+  const now=context.currentTime;
+  let at=now;
+  if(source){
+   const oldEnd=startedAt+source.buffer.duration;
+   at=Math.max(now,Math.min(oldEnd,now+.045));
+   position=Math.min(source.buffer.duration,Math.max(0,at-startedAt));
+   source.stop(at);
+  }
+  source=next;
+  startedAt=at-position;
+  next.onended=()=>{
+   if(source!==next)return;
+   source=null;active=false;
+   position=next.buffer.duration;
+   waiting=!paused;draw();
+  };
+  next.start(at,position);
+  active=true;waiting=false;failed=false;draw();
+ }
+ async function load(){
+  if(downloading||whole||trackURL)return;
+  downloading=true;
+  try{
+   for(let i=0;i<files.length;i++){
+    if(pieces[i]&&i<files.length-1)continue;
+    await fetchPart(i);
+    if(!context||element)continue;
+    const last=i===files.length-1;
+    try{
+     const data=new Uint8Array(pieces.reduce((n,b)=>n+b.length,0));
+     let offset=0;
+     for(const bytes of pieces){data.set(bytes,offset);offset+=bytes.length}
+     const buffer=await decode(data);
+     if(!last&&(buffer.duration<1||buffer.duration>(i===0?5:18)))continue;
+     if(last)whole=buffer;
+     clip=buffer;
+     playReady();
+    }catch(e){
+     if(last){
+      if(source){source.stop();source=null}
+      fallback();
+     }
+    }
+   }
+   if(!whole)fallback();
+   failed=false;draw();
+  }catch(e){failMusic()}
+  finally{downloading=false}
+ }
+ function prepare(){
+  if(context||element)return;
+  try{
+   context=new AudioCtx();
+   context.onstatechange=()=>{
+    if(context.state==='running'&&!document.hidden&&!paused)playReady();
+    else if(context.state!=='running'){active=false;draw()}
+   };
+  }catch(e){fallback()}
+ }
+ function begin(user){
+  if(unavailable||document.hidden||(!user&&paused))return;
+  if(user){paused=false;failed=false}
+  requested=true;
+  prepare();
+  if(element){waiting=!trackURL;draw();fallback()}
+  else{
+   if(context.state==='running'){waiting=!clip;playReady()}
+   else {
+    waiting=!!user;
+    const promise=context.resume();
+    if(promise&&promise.then)promise.then(playReady,()=>{waiting=false;draw()});
+    setTimeout(()=>{if(!element&&context.state!=='running'){waiting=false;draw()}},1500);
+   }
+  }
+  draw();
+  if(user||canLoad)load();
+ }
+ function hush(){
+  if(element)element.pause();
+  if(context&&context.state==='running')context.suspend().catch(()=>{});
+  active=waiting=false;draw();
+ }
+ control.onclick=()=>{
+  if(!failed&&(active||waiting)){paused=true;hush()}
+  else begin(true);
+ };
+ function touch(e){
+  if(paused||failed||active||control.contains(e.target))return;
+  begin(true);
+ }
+ page.addEventListener('touchend',touch,{passive:true});
+ page.addEventListener('click',touch);
+ function away(){background=requested&&!paused;hush()}
+ function back(){if(!document.hidden&&!paused&&(background||canLoad&&!requested)){background=false;begin(false)}}
+ document.addEventListener('visibilitychange',()=>document.hidden?away():back());
+ window.addEventListener('pagehide',away);
+ window.addEventListener('pageshow',back);
+ window.addEventListener('online',()=>{if(failed&&!paused)begin(true)});
+ document.addEventListener('WeixinJSBridgeReady',()=>{if(!paused)begin(false)},{once:true});
+ control.hidden=false;draw();
+ // Defer audio traffic until the photo is ready or has been given a head start.
+ Promise.race([photoStarted,new Promise(r=>setTimeout(r,2400))]).then(()=>{
+  canLoad=true;
+  if(paused||document.hidden)return;
+  if(!requested)begin(false);else load();
+ });
+}
+
 function ready(image){
  if(image.decode)return image.decode();
  if(image.complete)return image.naturalWidth?Promise.resolve():Promise.reject(Error('No image'));
@@ -153,7 +356,9 @@ if(window.ResizeObserver)new ResizeObserver(fit).observe(page);
   $('#emblem').remove();
   page.hidden=false;fit();
   wait.remove();
-  upgrade(image);
+  const photoStarted=upgrade(image);
+  page.appendChild($('#sound'));
+  setUpMusic(["940c48c9f6011a9.bin","3593ea6fa9fd371.bin","37381c13a78bcc0.bin"],photoStarted);
  }catch(e){fail(e.name==='OperationError'?'链接不完整，请重新打开原请柬。':'连接暂时中断，请重试。',true)}
 })();
 })();
