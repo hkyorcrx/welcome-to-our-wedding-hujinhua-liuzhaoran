@@ -96,7 +96,11 @@ function setUpMusic(files,photoStarted){
  const AudioCtx=window.AudioContext||window.webkitAudioContext;
  let context,clip,whole,element,trackURL,source,startedAt=0,position=0;
  let paused=false,requested=false,waiting=false,downloading=false,failed=false,background=false,active=false,canLoad=false,unavailable=false;
- const pieces=[];
+ const pieces=[],pending=[];
+ function ahead(i){
+  if(i>=files.length||pieces[i]||pending[i])return;
+  pending[i]=fetchPart(i).catch(()=>null);
+ }
  function draw(){
   const playing=active&&!paused&&!document.hidden;
   const state=failed?'error':playing?'playing':waiting&&!paused?'waiting':'off';
@@ -143,7 +147,7 @@ function setUpMusic(files,photoStarted){
     }else failMusic();
    };
   }
-  if(!trackURL&&pieces[files.length-1]){
+  if(!trackURL&&files.every((_,i)=>pieces[i])){
    trackURL=URL.createObjectURL(new Blob(pieces,{type:'audio/mpeg'}));
    element.src=trackURL;
   }
@@ -152,7 +156,7 @@ function setUpMusic(files,photoStarted){
   const p=element.play();
   if(p&&p.catch)p.catch(()=>{if(unavailable||paused||document.hidden)return;active=waiting=false;requested=false;draw()});
  }
- // All three buffers start on frame zero of a single encode. Schedule the
+ // All decoded buffers start on frame zero of a single encode. Schedule the
  // longer one on the same audio clock, with no overlapping voices.
  function playReady(){
   if(!requested||paused||document.hidden)return;
@@ -188,16 +192,22 @@ function setUpMusic(files,photoStarted){
   downloading=true;
   try{
    for(let i=0;i<files.length;i++){
-    if(pieces[i]&&i<files.length-1)continue;
-    await fetchPart(i);
+    ahead(i);
+    ahead(i+1);
+    const part=pieces[i]||await pending[i];
+    pending[i]=null;
+    if(!part)throw Error('Music interrupted');
+    ahead(i+2);
     if(!context||element)continue;
     const last=i===files.length-1;
     try{
-     const data=new Uint8Array(pieces.reduce((n,b)=>n+b.length,0));
+     const prefix=pieces.slice(0,i+1);
+     const data=new Uint8Array(prefix.reduce((n,b)=>n+b.length,0));
      let offset=0;
-     for(const bytes of pieces){data.set(bytes,offset);offset+=bytes.length}
+     for(const bytes of prefix){data.set(bytes,offset);offset+=bytes.length}
      const buffer=await decode(data);
-     if(!last&&(buffer.duration<1||buffer.duration>(i===0?5:18)))continue;
+     if(!last&&Math.abs(buffer.duration-[4,10,22,42][i])>.35)continue;
+     if(clip&&clip.duration>=buffer.duration)continue;
      if(last)whole=buffer;
      clip=buffer;
      playReady();
@@ -358,7 +368,7 @@ if(window.ResizeObserver)new ResizeObserver(fit).observe(page);
   wait.remove();
   const photoStarted=upgrade(image);
   page.appendChild($('#sound'));
-  setUpMusic(["4635280e1c2559b.bin","3fd4a2133ad957e.bin","7f7084b3ddcd514.bin"],photoStarted);
+  setUpMusic(["4635280e1c2559b.bin","bdf5e0006a15a00.bin","923e80d015d24ab.bin","6823b358d75184d.bin","857a2f8c79cb219.bin"],photoStarted);
  }catch(e){fail(e.name==='OperationError'?'链接不完整，请重新打开原请柬。':'连接暂时中断，请重试。',true)}
 })();
 })();
