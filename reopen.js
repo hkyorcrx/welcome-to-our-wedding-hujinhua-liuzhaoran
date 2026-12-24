@@ -7,8 +7,8 @@ const home=new URL('./',scope).href
 const boot=new URL(name,scope).href
 const card=new URL('card.html',scope).href
 const groom=new URL('groom.html',scope).href
-const otherBoot=new URL('invite-ba1bae34a985bf9d.js',scope).href
-const entries=new Map([[home,name],[card,name],[groom,'invite-ba1bae34a985bf9d.js']])
+const otherBoot=new URL('invite-a6ec9932b61ad355.js',scope).href
+const entries=new Map([[home,name],[card,name],[groom,'invite-a6ec9932b61ad355.js']])
 const byName=/^invite-[0-9a-f]{16}\.js$/
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function readCached(url){
