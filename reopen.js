@@ -8,7 +8,9 @@ const boot=new URL(name,scope).href
 const card=new URL('card.html',scope).href
 const groom=new URL('groom.html',scope).href
 const otherBoot=new URL('invite-40d5a58b53c6cede.js',scope).href
-const entries=new Map([[home,name],[card,name],[groom,'invite-40d5a58b53c6cede.js']])
+const friends=new URL('friends.html',scope).href
+const friendsBoot=new URL('invite-88e8bc97159f3043.js',scope).href
+const entries=new Map([[home,name],[card,name],[groom,'invite-40d5a58b53c6cede.js'],[friends,'invite-88e8bc97159f3043.js']])
 const byName=/^invite-[0-9a-f]{16}\.js$/
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function readCached(url){
@@ -37,6 +39,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    if(!url.href.startsWith(scope))continue
    const page=url.origin+url.pathname
    if(page===groom){pages.add(groom);pages.add(otherBoot)}
+   else if(page===friends){pages.add(friends);pages.add(friendsBoot)}
    else if(page===home||page===card||page===home+'index.html'){pages.add(home);pages.add(card);pages.add(boot)}
  }
  await Promise.all([...pages].map(url=>prime(url).catch(()=>{})))
